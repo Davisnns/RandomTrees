@@ -10,7 +10,7 @@ typedef struct n
     struct n *filhos;
 } node_t;
 
-node_t criaNode(int depth){
+node_t createNode(int depth){
     node_t node;
     node.value = (float)rand() / (float)RAND_MAX; 
     node.depth = depth;
@@ -20,7 +20,7 @@ node_t criaNode(int depth){
 }
 
 void geraFilhos(node_t *node, int depth){
-    if(node->value < 0.3){
+    if(node->value < 0.3){ //quantidade de filhos é dada em função do número aleatório armazenado em value
         node->numFilhos = 0;
         return;
     } 
@@ -37,39 +37,49 @@ void geraFilhos(node_t *node, int depth){
     
     node->filhos = (node_t*) malloc (sizeof(node_t) * node->numFilhos);
     for(int i = 0; i < node->numFilhos; i++){
-        node->filhos[i] = criaNode(depth + 1);
+        node->filhos[i] = createNode(depth + 1);
         geraFilhos(&node->filhos[i], depth+1);
     }
 }
 
-void showTree(node_t node, int* count_ptr, int *maxDepth){
+void showTree(node_t node, int* count_ptr, int *maxDepth_ptr){
     printf("value: %f   depth: %i\n", node.value, node.depth);
     *count_ptr += 1;
-    if(node.depth > *maxDepth) *maxDepth = node.depth;
+    if(node.depth > *maxDepth_ptr) *maxDepth_ptr = node.depth;
     if(node.filhos == 0) return;
     for(int i = 0; i < node.numFilhos; i++){
-        showTree(node.filhos[i], count_ptr, maxDepth);
+        showTree(node.filhos[i], count_ptr, maxDepth_ptr);
     }
 }
 
-int main(){
+void freeTree(node_t *node){
+    if(node == NULL) return;
+    for (int i = 0; i < node->numFilhos; i++){
+        freeTree(&node->filhos[i]);
+    }
+    free(node->filhos);
+}
+
+unsigned int getSeed(){
     struct timespec ts;
-    node_t raiz;
-    int *count_ptr, *maxDepth;
-    maxDepth = (int*) malloc (sizeof(int));
-    count_ptr = (int*) malloc (sizeof(int));
-    *count_ptr = 0;
-    *maxDepth = 0;
-
     timespec_get(&ts, TIME_UTC);
-    unsigned int seed = ts.tv_nsec ^ ts.tv_sec; // Mistura segundos e nanossegundos 
-    srand(seed);
-    raiz = criaNode(0);
+    return ts.tv_nsec ^ ts.tv_sec; 
+}
 
-    geraFilhos(&raiz, 0);
-    showTree(raiz, count_ptr, maxDepth); 
+int main(){    
+    int *count_ptr, *maxDepth_ptr;
+    maxDepth_ptr = (int*) calloc (1,sizeof(int));
+    count_ptr = (int*) calloc (1,sizeof(int));
+    
+    srand(getSeed());
+    node_t root = createNode(0);
+    geraFilhos(&root, 0);
+    showTree(root, count_ptr, maxDepth_ptr); 
+    freeTree(&root);   
+    
     printf("-------%i nodes---------\n", *count_ptr);
-    printf("-----%i max depth-------\n\n", *maxDepth);
-
+    printf("-----%i max depth-------\n\n", *maxDepth_ptr);
+    free(count_ptr);
+    free(maxDepth_ptr);
     return 0;
 }
